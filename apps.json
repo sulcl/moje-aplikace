@@ -84,6 +84,20 @@
       },
       "pozadi": "#e0f2f2",
       "url": "https://sulcl.github.io/Kudy-tece-svet/"
+    },
+    {
+      "barva": "#33505f",
+      "emoji": "🐦",
+      "id": "nikdo-neveli",
+      "nazev": "Nikdo nevelí",
+      "popis": "Hejno, světlušky a mravenci: nikdo jim nevelí",
+      "popis_i18n": {
+        "cs": "Hejno, světlušky a mravenci: nikdo jim nevelí",
+        "de": "Schwarm, Glühwürmchen und Ameisen: Niemand hat das Kommando",
+        "en": "Flocks, fireflies and ants: nobody is in charge"
+      },
+      "pozadi": "#dceef5",
+      "url": "https://sulcl.github.io/Nikdo-neveli/"
     }
   ],
   "verze": 2
