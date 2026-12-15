@@ -7,6 +7,11 @@
       "id": "herni-centrum",
       "nazev": "Dětské herní centrum",
       "popis": "Klidné hry pro nejmenší i sourozence",
+      "popis_i18n": {
+        "cs": "Klidné hry pro nejmenší i sourozence",
+        "de": "Ruhige Spiele für die Kleinsten und Geschwister",
+        "en": "Calm games for little ones and siblings"
+      },
       "pozadi": "#eef4e9",
       "url": "https://sulcl.github.io/Hern-centrum/"
     },
@@ -16,6 +21,11 @@
       "id": "posledni-kazeta",
       "nazev": "Poslední kazeta",
       "popis": "Snová hádanka s nemožnou geometrií",
+      "popis_i18n": {
+        "cs": "Snová hádanka s nemožnou geometrií",
+        "de": "Ein verträumtes Rätsel mit unmöglicher Geometrie",
+        "en": "A dreamy puzzle with impossible geometry"
+      },
       "pozadi": "#f0eafb",
       "url": "https://sulcl.github.io/Posledni-kazeta/"
     },
@@ -25,6 +35,11 @@
       "id": "uzemi-io",
       "nazev": "Území.io",
       "popis": "Dobývej území a vyhni se soupeřům",
+      "popis_i18n": {
+        "cs": "Dobývej území a vyhni se soupeřům",
+        "de": "Erobere Gebiet und weiche deinen Gegnern aus",
+        "en": "Claim territory and dodge your rivals"
+      },
       "pozadi": "#e3f0fb",
       "url": "https://sulcl.github.io/Uzemi-io/"
     },
@@ -34,6 +49,11 @@
       "id": "cti-a-oblec",
       "nazev": "Čti a obleč",
       "popis": "Čtení slov vydělává na oblečky",
+      "popis_i18n": {
+        "cs": "Čtení slov vydělává na oblečky",
+        "de": "Mit Lesen verdienst du süße Outfits",
+        "en": "Reading words earns cute outfits"
+      },
       "pozadi": "#fde8f3",
       "url": "https://sulcl.github.io/Cti-a-oblec/"
     },
@@ -43,6 +63,11 @@
       "id": "vzory",
       "nazev": "Vzory, které rostou",
       "popis": "Pascal, fraktály a mapa kouzel pro děti",
+      "popis_i18n": {
+        "cs": "Pascal, fraktály a mapa kouzel pro děti",
+        "de": "Pascal, Fraktale und eine Zauberkarte für Kinder",
+        "en": "Pascal, fractals and a map of magic for kids"
+      },
       "pozadi": "#fbeadd",
       "url": "https://sulcl.github.io/Vzory-ktere-rostou/"
     },
@@ -52,9 +77,14 @@
       "id": "kudy-tece-svet",
       "nazev": "Kudy teče svět",
       "popis": "Rovnováha od řeky až po receptory v těle",
+      "popis_i18n": {
+        "cs": "Rovnováha od řeky až po receptory v těle",
+        "de": "Gleichgewicht vom Fluss bis zu den Rezeptoren in deinem Körper",
+        "en": "Balance from the river to receptors in your body"
+      },
       "pozadi": "#e0f2f2",
       "url": "https://sulcl.github.io/Kudy-tece-svet/"
     }
   ],
-  "verze": 1
+  "verze": 2
 }

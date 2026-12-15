@@ -14,7 +14,8 @@
     display:flex;flex-direction:column;align-items:center}
   main{width:100%;max-width:440px}
   h1{margin:0 0 6px;font-size:34px;letter-spacing:-.5px;text-align:center}
-  .podtitul{margin:0 0 26px;text-align:center;color:#8a7a63;font-size:16px;line-height:1.5}
+  .podtitul{margin:0 0 18px;text-align:center;color:#8a7a63;font-size:16px;line-height:1.5}
+  #jazyk{text-align:center;margin:0 0 24px}
   footer{margin-top:28px;text-align:center;color:#a08c6d;font-size:14px;line-height:1.6}
   /* rozcestník: řádky o něco větší než v aplikacích */
   #seznam .ma-radek{min-height:62px;padding:10px 14px 10px 10px;border-radius:18px;background:#fff}
@@ -26,11 +27,339 @@
 </head>
 <body>
 <main>
-  <h1>🧩 Moje aplikace</h1>
-  <p class="podtitul">Hry a aplikace, které jsem udělal — pro děti i dospělé.<br>Všechny jsou zdarma a fungují i offline.</p>
+  <h1 id="nadpis">🧩 Moje aplikace</h1>
+  <p class="podtitul" id="podtitul"></p>
+  <div id="jazyk"></div>
   <div id="seznam"></div>
-  <footer>V každé aplikaci najdeš odkaz i na ostatní.<br>Když se ti některá líbí, můžeš mi v ní koupit kafe. ☕</footer>
+  <footer id="paticka"></footer>
 </main>
+<script>
+/* Jazyky (i18n) — společné jádro pro všechny aplikace (vanilla verze).
+   Jazyky: čeština (výchozí), angličtina, němčina.
+   Volba se ukládá do localStorage pod sdíleným klíčem, takže ji všechny
+   aplikace na stejném originu (sulcl.github.io) sdílejí: přepneš v jedné,
+   ostatní ji převezmou. Pořadí při startu: ?lang= → uložená volba →
+   jazyk prohlížeče (cs/de/en) → čeština.
+   Použití:
+     I18n.register({ cs: {...}, en: {...}, de: {...} });  // texty aplikace
+     I18n.t('menu.hrat');  I18n.t('hud.rekord', { hodnota: '1,23' });
+     I18n.lang;  I18n.setLang('de');  I18n.onChange(function (lang) {...});
+     I18n.switcher(kontejner, { theme: 'light'|'dark', compact: true });
+     I18n.fmt(1.234, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+   Sdílené texty (update bar, další aplikace, feedback, kafe) jsou
+   vestavěné níže pod klíči sdilene.* — aplikace si registruje jen svoje.
+   Chybějící překlad nikdy nezobrazí klíč, spadne na češtinu.
+   Svelte varianta se stejným API: jazyky-plan/i18n.ts */
+(function () {
+  if (window.I18n) return;
+  var KLIC = 'moje-aplikace-jazyk';
+  var JAZYKY = ['cs', 'en', 'de'];
+  var NAZVY = { cs: 'Čeština', en: 'English', de: 'Deutsch' };
+  var VLAJKY = { cs: '🇨🇿', en: '🇬🇧', de: '🇩🇪' };
+  var LOCALES = { cs: 'cs-CZ', en: 'en-GB', de: 'de-DE' };
+
+  var SLOVNIKY = {
+    cs: {
+      'sdilene.update.novaVerze': '✨ Nová verze!',
+      'sdilene.update.novaVerzePripravena': '✨ Nová verze je připravená',
+      'sdilene.update.aktualizovat': 'Aktualizovat',
+      'sdilene.update.zkontrolovat': '↻ Zkontrolovat aktualizaci',
+      'sdilene.update.offline': 'Jsi offline — aktualizace počká na internet.',
+      'sdilene.update.stahuju': 'Stahuju nejnovější verzi…',
+      'sdilene.apps.nadpis': 'Další moje aplikace',
+      'sdilene.feedback.odkaz': '💡 Nápad nebo připomínka',
+      'sdilene.feedback.popis': 'Napiš, co by aplikaci vylepšilo, co nefunguje, nebo co se ti líbí. Nepiš prosím osobní údaje.',
+      'sdilene.feedback.typNapad': '💡 Nápad',
+      'sdilene.feedback.typChyba': '🐞 Chyba',
+      'sdilene.feedback.typPochvala': '❤️ Pochvala',
+      'sdilene.feedback.zprava': 'Tvoje zpráva…',
+      'sdilene.feedback.zpravaAria': 'Tvoje zpráva',
+      'sdilene.feedback.kontakt': 'Kontakt pro odpověď (nepovinné)',
+      'sdilene.feedback.kontaktAria': 'Kontakt pro odpověď, nepovinné',
+      'sdilene.feedback.odeslat': 'Odeslat',
+      'sdilene.feedback.nejdriv': 'Nejdřív prosím napiš zprávu.',
+      'sdilene.feedback.odesilam': 'Odesílám…',
+      'sdilene.feedback.dekuji': 'Děkuji! 💚',
+      'sdilene.feedback.odeslano': 'Zpráva odešla. Každý nápad pomáhá aplikaci vylepšit.',
+      'sdilene.feedback.ulozene': 'Zpráva je uložená a odešle se sama, jakmile budeš online.',
+      'sdilene.coffee.nadpis': '☕ Kup mi kafe',
+      'sdilene.coffee.popis': 'Hra je zdarma. Když se ti líbí, můžeš mi poslat příspěvek na kafe — rovnou na účet, bez prostředníků. Díky!',
+      'sdilene.coffee.ucet': 'Účet: {ucet}',
+      'sdilene.coffee.otevrit': 'Otevřít v bankovní aplikaci',
+      'sdilene.coffee.kopirovatUcet': 'Kopírovat číslo účtu',
+      'sdilene.coffee.kopirovatIban': 'Kopírovat IBAN',
+      'sdilene.coffee.zkopirovano': 'Zkopírováno ✓',
+      'sdilene.coffee.poznamka': 'QR kód můžeš i naskenovat bankovní aplikací z jiného zařízení, nebo ho v ní načíst z galerie.',
+      'sdilene.coffee.qrAlt': 'QR platba',
+      'sdilene.coffee.zprava': 'Kup mi kafe',
+      'sdilene.obecne.zavrit': 'Zavřít',
+      'sdilene.obecne.instalovat': '📲 Nainstalovat aplikaci',
+      'sdilene.obecne.nainstalovano': '📲 Aplikace nainstalována!',
+      'sdilene.obecne.zaloha': '⬇️ Záloha hry (stáhnout jako soubor)',
+      'sdilene.obecne.zalohaKratka': '⬇️ záloha hry',
+      'sdilene.obecne.zalohaTitul': 'Záloha: uloží hru jako jeden HTML soubor',
+      'sdilene.obecne.verze': 'verze {verze}',
+      'sdilene.obecne.jazyk': 'Jazyk'
+    },
+    en: {
+      'sdilene.update.novaVerze': '✨ New version!',
+      'sdilene.update.novaVerzePripravena': '✨ A new version is ready',
+      'sdilene.update.aktualizovat': 'Update',
+      'sdilene.update.zkontrolovat': '↻ Check for updates',
+      'sdilene.update.offline': 'You are offline — the update will wait for the internet.',
+      'sdilene.update.stahuju': 'Downloading the newest version…',
+      'sdilene.apps.nadpis': 'More of my apps',
+      'sdilene.feedback.odkaz': '💡 Idea or feedback',
+      'sdilene.feedback.popis': 'Tell me what would make the app better, what is not working, or what you like. Please do not include personal details.',
+      'sdilene.feedback.typNapad': '💡 Idea',
+      'sdilene.feedback.typChyba': '🐞 Bug',
+      'sdilene.feedback.typPochvala': '❤️ Praise',
+      'sdilene.feedback.zprava': 'Your message…',
+      'sdilene.feedback.zpravaAria': 'Your message',
+      'sdilene.feedback.kontakt': 'Contact for a reply (optional)',
+      'sdilene.feedback.kontaktAria': 'Contact for a reply, optional',
+      'sdilene.feedback.odeslat': 'Send',
+      'sdilene.feedback.nejdriv': 'Please write a message first.',
+      'sdilene.feedback.odesilam': 'Sending…',
+      'sdilene.feedback.dekuji': 'Thank you! 💚',
+      'sdilene.feedback.odeslano': 'Your message is on its way. Every idea helps make the app better.',
+      'sdilene.feedback.ulozene': 'Your message is saved and will send itself once you are back online.',
+      'sdilene.coffee.nadpis': '☕ Buy me a coffee',
+      'sdilene.coffee.popis': 'The game is free. If you like it, you can chip in for a coffee — straight to my account, no middlemen. Thanks! SEPA bank transfer in euros.',
+      'sdilene.coffee.ucet': 'IBAN: {ucet}',
+      'sdilene.coffee.otevrit': 'Open in banking app',
+      'sdilene.coffee.kopirovatUcet': 'Copy account number',
+      'sdilene.coffee.kopirovatIban': 'Copy IBAN',
+      'sdilene.coffee.zkopirovano': 'Copied ✓',
+      'sdilene.coffee.poznamka': 'You can also scan the QR code with your banking app from another device, or load it from your gallery. Outside the SEPA area, copy the IBAN and send a euro transfer.',
+      'sdilene.coffee.qrAlt': 'SEPA payment QR code',
+      'sdilene.coffee.zprava': 'Buy me a coffee',
+      'sdilene.obecne.zavrit': 'Close',
+      'sdilene.obecne.instalovat': '📲 Install the app',
+      'sdilene.obecne.nainstalovano': '📲 App installed!',
+      'sdilene.obecne.zaloha': '⬇️ Game backup (download as a file)',
+      'sdilene.obecne.zalohaKratka': '⬇️ game backup',
+      'sdilene.obecne.zalohaTitul': 'Backup: saves the game as a single HTML file',
+      'sdilene.obecne.verze': 'version {verze}',
+      'sdilene.obecne.jazyk': 'Language'
+    },
+    de: {
+      'sdilene.update.novaVerze': '✨ Neue Version!',
+      'sdilene.update.novaVerzePripravena': '✨ Eine neue Version ist bereit',
+      'sdilene.update.aktualizovat': 'Aktualisieren',
+      'sdilene.update.zkontrolovat': '↻ Nach Updates suchen',
+      'sdilene.update.offline': 'Du bist offline — das Update wartet aufs Internet.',
+      'sdilene.update.stahuju': 'Neueste Version wird geladen…',
+      'sdilene.apps.nadpis': 'Weitere Apps von mir',
+      'sdilene.feedback.odkaz': '💡 Idee oder Rückmeldung',
+      'sdilene.feedback.popis': 'Schreib mir, was die App besser machen würde, was nicht funktioniert oder was dir gefällt. Bitte keine persönlichen Daten.',
+      'sdilene.feedback.typNapad': '💡 Idee',
+      'sdilene.feedback.typChyba': '🐞 Fehler',
+      'sdilene.feedback.typPochvala': '❤️ Lob',
+      'sdilene.feedback.zprava': 'Deine Nachricht…',
+      'sdilene.feedback.zpravaAria': 'Deine Nachricht',
+      'sdilene.feedback.kontakt': 'Kontakt für eine Antwort (optional)',
+      'sdilene.feedback.kontaktAria': 'Kontakt für eine Antwort, optional',
+      'sdilene.feedback.odeslat': 'Senden',
+      'sdilene.feedback.nejdriv': 'Schreib bitte zuerst eine Nachricht.',
+      'sdilene.feedback.odesilam': 'Wird gesendet…',
+      'sdilene.feedback.dekuji': 'Danke! 💚',
+      'sdilene.feedback.odeslano': 'Deine Nachricht ist unterwegs. Jede Idee hilft, die App besser zu machen.',
+      'sdilene.feedback.ulozene': 'Deine Nachricht ist gespeichert und wird gesendet, sobald du wieder online bist.',
+      'sdilene.coffee.nadpis': '☕ Kauf mir einen Kaffee',
+      'sdilene.coffee.popis': 'Das Spiel ist kostenlos. Wenn es dir gefällt, kannst du mir einen Kaffee spendieren — direkt aufs Konto, ohne Zwischenhändler. Danke! SEPA-Überweisung in Euro.',
+      'sdilene.coffee.ucet': 'IBAN: {ucet}',
+      'sdilene.coffee.otevrit': 'In der Banking-App öffnen',
+      'sdilene.coffee.kopirovatUcet': 'Kontonummer kopieren',
+      'sdilene.coffee.kopirovatIban': 'IBAN kopieren',
+      'sdilene.coffee.zkopirovano': 'Kopiert ✓',
+      'sdilene.coffee.poznamka': 'Du kannst den QR-Code auch mit deiner Banking-App von einem anderen Gerät scannen oder aus der Galerie laden.',
+      'sdilene.coffee.qrAlt': 'SEPA-Zahlung QR-Code',
+      'sdilene.coffee.zprava': 'Kauf mir einen Kaffee',
+      'sdilene.obecne.zavrit': 'Schließen',
+      'sdilene.obecne.instalovat': '📲 App installieren',
+      'sdilene.obecne.nainstalovano': '📲 App installiert!',
+      'sdilene.obecne.zaloha': '⬇️ Spiel-Backup (als Datei herunterladen)',
+      'sdilene.obecne.zalohaKratka': '⬇️ Spiel-Backup',
+      'sdilene.obecne.zalohaTitul': 'Backup: speichert das Spiel als eine HTML-Datei',
+      'sdilene.obecne.verze': 'Version {verze}',
+      'sdilene.obecne.jazyk': 'Sprache'
+    }
+  };
+
+  function platny(l) { return JAZYKY.indexOf(l) !== -1 ? l : null; }
+  function zParametru() {
+    try {
+      var m = /[?&]lang=([a-z]{2})/.exec(location.search || '');
+      return m ? platny(m[1]) : null;
+    } catch (e) { return null; }
+  }
+  function zUloziste() {
+    try { return platny(localStorage.getItem(KLIC)); } catch (e) { return null; }
+  }
+  function zProhlizece() {
+    try {
+      var seznam = navigator.languages && navigator.languages.length
+        ? navigator.languages : [navigator.language || ''];
+      for (var i = 0; i < seznam.length; i++) {
+        var kod = String(seznam[i] || '').slice(0, 2).toLowerCase();
+        if (platny(kod)) return kod;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  var lang = zParametru() || zUloziste() || zProhlizece() || 'cs';
+  var posluchaci = [];
+  var prepinace = [];
+
+  function nastavHtmlLang() {
+    try { document.documentElement.lang = lang; } catch (e) {}
+  }
+  nastavHtmlLang();
+
+  function t(klic, parametry) {
+    var s = (SLOVNIKY[lang] && SLOVNIKY[lang][klic]) ||
+            (SLOVNIKY.cs && SLOVNIKY.cs[klic]) || klic;
+    if (parametry) {
+      s = s.replace(/\{(\w+)\}/g, function (m, jmeno) {
+        return parametry[jmeno] != null ? String(parametry[jmeno]) : m;
+      });
+    }
+    return s;
+  }
+
+  function stylyPrepinace() {
+    if (document.getElementById('i18n-styly')) return;
+    var st = document.createElement('style');
+    st.id = 'i18n-styly';
+    st.textContent =
+      '.i18n-prepinac{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}' +
+      '.i18n-prepinac button{border:2px solid rgba(140,120,90,.35);background:rgba(255,255,255,.75);color:#5a4a35;' +
+      'border-radius:999px;padding:7px 13px;font-size:14px;font-weight:650;cursor:pointer;font-family:inherit;line-height:1.2}' +
+      '.i18n-prepinac button[aria-pressed="true"]{border-color:#7d9b76;background:#eef4e9;color:#33502e}' +
+      '.i18n-prepinac.i18n-dark button{background:rgba(60,48,86,.55);color:#f3eefc;border-color:rgba(255,255,255,.35);backdrop-filter:blur(4px)}' +
+      '.i18n-prepinac.i18n-dark button[aria-pressed="true"]{background:rgba(125,155,118,.85);color:#fff;border-color:rgba(255,255,255,.6)}' +
+      '.i18n-prepinac.i18n-compact button{padding:5px 9px;font-size:12.5px}';
+    document.head.appendChild(st);
+  }
+
+  function vykresliPrepinac(zaznam) {
+    var el = zaznam.el;
+    if (!el || !el.isConnected) return;
+    stylyPrepinace();
+    el.innerHTML = '';
+    var wrap = document.createElement('div');
+    wrap.className = 'i18n-prepinac' +
+      (zaznam.opts.theme === 'dark' ? ' i18n-dark' : '') +
+      (zaznam.opts.compact ? ' i18n-compact' : '');
+    wrap.setAttribute('role', 'group');
+    wrap.setAttribute('aria-label', t('sdilene.obecne.jazyk'));
+    JAZYKY.forEach(function (l) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = VLAJKY[l] + ' ' + NAZVY[l];
+      b.setAttribute('aria-pressed', l === lang ? 'true' : 'false');
+      b.setAttribute('data-lang', l);
+      b.lang = l;
+      b.addEventListener('click', function () { setLang(l); });
+      wrap.appendChild(b);
+    });
+    el.appendChild(wrap);
+  }
+
+  function setLang(l, ulozit) {
+    l = platny(l);
+    if (!l || l === lang) { if (l) lang = l; return; }
+    lang = l;
+    if (ulozit !== false) {
+      try { localStorage.setItem(KLIC, lang); } catch (e) {}
+    }
+    nastavHtmlLang();
+    prepinace.forEach(vykresliPrepinac);
+    posluchaci.slice().forEach(function (fn) {
+      try { fn(lang); } catch (e) {}
+    });
+  }
+
+  /* Přepnutí v jiné aplikaci / záložce na stejném originu. */
+  try {
+    window.addEventListener('storage', function (e) {
+      if (e.key === KLIC && platny(e.newValue)) setLang(e.newValue, false);
+    });
+  } catch (e) {}
+
+  window.I18n = {
+    get lang() { return lang; },
+    jazyky: JAZYKY.slice(),
+    nazvy: NAZVY,
+    vlajky: VLAJKY,
+    get locale() { return LOCALES[lang]; },
+    t: t,
+    register: function (slovniky) {
+      if (!slovniky) return;
+      JAZYKY.forEach(function (l) {
+        if (!slovniky[l]) return;
+        SLOVNIKY[l] = SLOVNIKY[l] || {};
+        Object.keys(slovniky[l]).forEach(function (k) {
+          SLOVNIKY[l][k] = slovniky[l][k];
+        });
+      });
+    },
+    setLang: setLang,
+    onChange: function (fn) {
+      if (typeof fn === 'function') posluchaci.push(fn);
+    },
+    switcher: function (el, opts) {
+      if (!el) return;
+      var zaznam = { el: el, opts: opts || {} };
+      prepinace = prepinace.filter(function (z) { return z.el !== el; });
+      prepinace.push(zaznam);
+      vykresliPrepinac(zaznam);
+    },
+    fmt: function (cislo, opts) {
+      try {
+        return new Intl.NumberFormat(LOCALES[lang], opts || {}).format(cislo);
+      } catch (e) { return String(cislo); }
+    },
+    /* Jen pro kontrolu parity klíčů a testy. */
+    _slovniky: SLOVNIKY
+  };
+})();
+
+</script>
+<script>
+I18n.register({
+  cs: {
+    'rozcestnik.titulek': 'Moje aplikace',
+    'rozcestnik.meta': 'Rozcestník aplikací a her od Luděka — pro děti i dospělé, zdarma a offline.',
+    'rozcestnik.podtitul': 'Hry a aplikace, které jsem udělal — pro děti i dospělé. Všechny jsou zdarma a fungují i offline.',
+    'rozcestnik.paticka': 'V každé aplikaci najdeš odkaz i na ostatní. Když se ti některá líbí, můžeš mi v ní koupit kafe. ☕'
+  },
+  en: {
+    'rozcestnik.titulek': 'My apps',
+    'rozcestnik.meta': 'Apps and games by Luděk — for kids and grown-ups, free and offline.',
+    'rozcestnik.podtitul': 'Games and apps I made — for kids and grown-ups. They are all free and work offline too.',
+    'rozcestnik.paticka': 'Every app links to the others. If you like one, you can buy me a coffee in it. ☕'
+  },
+  de: {
+    'rozcestnik.titulek': 'Meine Apps',
+    'rozcestnik.meta': 'Apps und Spiele von Luděk — für Kinder und Erwachsene, kostenlos und offline.',
+    'rozcestnik.podtitul': 'Spiele und Apps, die ich gemacht habe — für Kinder und Erwachsene. Alle sind kostenlos und funktionieren auch offline.',
+    'rozcestnik.paticka': 'Jede App verlinkt auf die anderen. Wenn dir eine gefällt, kannst du mir darin einen Kaffee spendieren. ☕'
+  }
+});
+function vykresliRozcestnik() {
+  document.title = I18n.t('rozcestnik.titulek');
+  document.querySelector('meta[name="description"]').content = I18n.t('rozcestnik.meta');
+  document.getElementById('nadpis').textContent = '🧩 ' + I18n.t('rozcestnik.titulek');
+  document.getElementById('podtitul').textContent = I18n.t('rozcestnik.podtitul');
+  document.getElementById('paticka').textContent = I18n.t('rozcestnik.paticka');
+}
+I18n.onChange(vykresliRozcestnik);
+vykresliRozcestnik();
+I18n.switcher(document.getElementById('jazyk'), { theme: 'light' });
+</script>
 <script>
 /* Další moje aplikace — společný snippet pro všechny aplikace.
    Centrální seznam žije v https://sulcl.github.io/moje-aplikace/apps.json
@@ -45,14 +374,15 @@
   if (window.MojeAplikace) return;
   var REGISTR = 'https://sulcl.github.io/moje-aplikace/apps.json';
   var KLIC = 'moje-aplikace-seznam-v1';
-  /* Vestavěná záloha z doby vydání (verze 1, 2026-12-15) — musí odpovídat apps.json. */
-  var ZALOHA = {"verze":1,"aplikace":[
-    {"id":"herni-centrum","nazev":"Dětské herní centrum","popis":"Klidné hry pro nejmenší i sourozence","url":"https://sulcl.github.io/Hern-centrum/","emoji":"🧸","barva":"#7d9b76","pozadi":"#eef4e9"},
-    {"id":"posledni-kazeta","nazev":"Poslední kazeta","popis":"Snová hádanka s nemožnou geometrií","url":"https://sulcl.github.io/Posledni-kazeta/","emoji":"📼","barva":"#8a6bc9","pozadi":"#f0eafb"},
-    {"id":"uzemi-io","nazev":"Území.io","popis":"Dobývej území a vyhni se soupeřům","url":"https://sulcl.github.io/Uzemi-io/","emoji":"🟦","barva":"#2f7fd0","pozadi":"#e3f0fb"},
-    {"id":"cti-a-oblec","nazev":"Čti a obleč","popis":"Čtení slov vydělává na oblečky","url":"https://sulcl.github.io/Cti-a-oblec/","emoji":"✨","barva":"#e7549c","pozadi":"#fde8f3"},
-    {"id":"vzory","nazev":"Vzory, které rostou","popis":"Pascal, fraktály a mapa kouzel pro děti","url":"https://sulcl.github.io/Vzory-ktere-rostou/","emoji":"🔺","barva":"#d97742","pozadi":"#fbeadd"},
-    {"id":"kudy-tece-svet","nazev":"Kudy teče svět","popis":"Rovnováha od řeky až po receptory v těle","url":"https://sulcl.github.io/Kudy-tece-svet/","emoji":"🌊","barva":"#1f8a8a","pozadi":"#e0f2f2"}
+  /* Vestavěná záloha z doby vydání (verze 2, 2026-12-15) — musí odpovídat apps.json.
+     nazev je česká značka ve všech jazycích, popis se bere z popis_i18n. */
+  var ZALOHA = {"verze":2,"aplikace":[
+    {"id":"herni-centrum","nazev":"Dětské herní centrum","popis":"Klidné hry pro nejmenší i sourozence","popis_i18n":{"cs":"Klidné hry pro nejmenší i sourozence","en":"Calm games for little ones and siblings","de":"Ruhige Spiele für die Kleinsten und Geschwister"},"url":"https://sulcl.github.io/Hern-centrum/","emoji":"🧸","barva":"#7d9b76","pozadi":"#eef4e9"},
+    {"id":"posledni-kazeta","nazev":"Poslední kazeta","popis":"Snová hádanka s nemožnou geometrií","popis_i18n":{"cs":"Snová hádanka s nemožnou geometrií","en":"A dreamy puzzle with impossible geometry","de":"Ein verträumtes Rätsel mit unmöglicher Geometrie"},"url":"https://sulcl.github.io/Posledni-kazeta/","emoji":"📼","barva":"#8a6bc9","pozadi":"#f0eafb"},
+    {"id":"uzemi-io","nazev":"Území.io","popis":"Dobývej území a vyhni se soupeřům","popis_i18n":{"cs":"Dobývej území a vyhni se soupeřům","en":"Claim territory and dodge your rivals","de":"Erobere Gebiet und weiche deinen Gegnern aus"},"url":"https://sulcl.github.io/Uzemi-io/","emoji":"🟦","barva":"#2f7fd0","pozadi":"#e3f0fb"},
+    {"id":"cti-a-oblec","nazev":"Čti a obleč","popis":"Čtení slov vydělává na oblečky","popis_i18n":{"cs":"Čtení slov vydělává na oblečky","en":"Reading words earns cute outfits","de":"Mit Lesen verdienst du süße Outfits"},"url":"https://sulcl.github.io/Cti-a-oblec/","emoji":"✨","barva":"#e7549c","pozadi":"#fde8f3"},
+    {"id":"vzory","nazev":"Vzory, které rostou","popis":"Pascal, fraktály a mapa kouzel pro děti","popis_i18n":{"cs":"Pascal, fraktály a mapa kouzel pro děti","en":"Pascal, fractals and a map of magic for kids","de":"Pascal, Fraktale und eine Zauberkarte für Kinder"},"url":"https://sulcl.github.io/Vzory-ktere-rostou/","emoji":"🔺","barva":"#d97742","pozadi":"#fbeadd"},
+    {"id":"kudy-tece-svet","nazev":"Kudy teče svět","popis":"Rovnováha od řeky až po receptory v těle","popis_i18n":{"cs":"Rovnováha od řeky až po receptory v těle","en":"Balance from the river to receptors in your body","de":"Gleichgewicht vom Fluss bis zu den Rezeptoren in deinem Körper"},"url":"https://sulcl.github.io/Kudy-tece-svet/","emoji":"🌊","barva":"#1f8a8a","pozadi":"#e0f2f2"}
   ]};
 
   function platny(d) {
@@ -106,7 +436,7 @@
     if (opts.nadpis !== false) {
       var h = document.createElement('p');
       h.className = 'ma-nadpis';
-      h.textContent = opts.nadpis || 'Další moje aplikace';
+      h.textContent = opts.nadpis || (window.I18n ? I18n.t('sdilene.apps.nadpis') : 'Další moje aplikace');
       sekce.appendChild(h);
     }
     var list = document.createElement('div');
@@ -131,7 +461,7 @@
       nz.textContent = a.nazev;
       var pp = document.createElement('span');
       pp.className = 'ma-popis';
-      pp.textContent = a.popis || '';
+      pp.textContent = (a.popis_i18n && window.I18n && a.popis_i18n[I18n.lang]) || a.popis || '';
       tx.appendChild(nz); tx.appendChild(pp);
       var sp = document.createElement('span');
       sp.className = 'ma-sipka';
@@ -165,6 +495,8 @@
       .then(function () { stahujeSe = false; if (casovac) clearTimeout(casovac); });
   }
 
+  if (window.I18n) I18n.onChange(function () { kontejnery.forEach(vykresli); });
+
   window.MojeAplikace = {
     render: function (el, opts) {
       if (!el) return;
@@ -191,6 +523,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', auto);
   else auto();
 })();
+
 </script>
 <script>
   MojeAplikace.render(document.getElementById('seznam'), {nadpis:false, registrUrl:'apps.json'});
